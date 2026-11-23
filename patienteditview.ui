@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PatientEditView</class>
+ <widget class="QDialog" name="PatientEditView">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>460</width><height>420</height></rect></property>
+  <property name="windowTitle"><string>编辑患者信息</string></property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QHBoxLayout" name="hbBody">
+     <item><spacer name="spL"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property></spacer></item>
+     <item>
+      <layout class="QFormLayout" name="formData">
+<item row="0" column="0"><widget class="QLabel" name="lbRow0"><property name="text"><string>ID：</string></property></widget></item><item row="0" column="1"><widget class="QLineEdit" name="editId"><property name="minimumSize"><size><width>220</width><height>0</height></size></property></widget></item><item row="1" column="0"><widget class="QLabel" name="lbRow1"><property name="text"><string>姓名：</string></property></widget></item><item row="1" column="1"><widget class="QLineEdit" name="editName"></widget></item><item row="2" column="0"><widget class="QLabel" name="lbRow2"><property name="text"><string>身份证：</string></property></widget></item><item row="2" column="1"><widget class="QLineEdit" name="editIdCard"></widget></item><item row="3" column="0"><widget class="QLabel" name="lbSex"><property name="text"><string>性别：</string></property></widget></item><item row="3" column="1"><widget class="QComboBox" name="cbSex"><item><property name="text"><string>男</string></property></item><item><property name="text"><string>女</string></property></item></widget></item><item row="4" column="0"><widget class="QLabel" name="lbDob"><property name="text"><string>出生日期：</string></property></widget></item><item row="4" column="1"><widget class="QDateEdit" name="deDob"><property name="displayFormat"><string>yyyy/MM/dd</string></property><property name="calendarPopup"><bool>true</bool></property></widget></item><item row="5" column="0"><widget class="QLabel" name="lbHeight"><property name="text"><string>身高：</string></property></widget></item><item row="5" column="1"><widget class="QDoubleSpinBox" name="sbHeight"><property name="maximum"><double>250.000000000000000</double></property><property name="singleStep"><double>0.500000000000000</double></property><property name="suffix"><string> cm</string></property></widget></item><item row="6" column="0"><widget class="QLabel" name="lbWeight"><property name="text"><string>体重：</string></property></widget></item><item row="6" column="1"><widget class="QDoubleSpinBox" name="sbWeight"><property name="maximum"><double>300.000000000000000</double></property><property name="singleStep"><double>0.500000000000000</double></property><property name="suffix"><string> kg</string></property></widget></item><item row="7" column="0"><widget class="QLabel" name="lbRow7"><property name="text"><string>手机号：</string></property></widget></item><item row="7" column="1"><widget class="QLineEdit" name="editPhone"></widget></item>
+      </layout>
+     </item>
+     <item><spacer name="spR"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property></spacer></item>
+    </layout>
+   </item>
+   <item><spacer name="spMid"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item>
+   <item>
+    <layout class="QHBoxLayout" name="hbButtons">
+     <item><spacer name="spB1"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+     <item><widget class="QPushButton" name="btnSave"><property name="minimumSize"><size><width>100</width><height>32</height></size></property><property name="text"><string>保存</string></property><property name="default"><bool>true</bool></property></widget></item>
+     <item><widget class="QPushButton" name="btnCancel"><property name="minimumSize"><size><width>100</width><height>32</height></size></property><property name="text"><string>取消</string></property></widget></item>
+     <item><spacer name="spB2"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
