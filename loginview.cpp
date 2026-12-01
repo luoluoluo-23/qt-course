@@ -6,7 +6,8 @@
 #include <QPushButton>
 
 LoginView::LoginView(QWidget *parent)
-    : QWidget(parent), ui(new Ui::LoginView)
+    : QWidget(parent)
+    , ui(new Ui::LoginView)
 {
     ui->setupUi(this);
 
@@ -22,6 +23,7 @@ LoginView::~LoginView()
 
 void LoginView::clearInput()
 {
+    ui->editUser->clear();
     ui->editPwd->clear();
     ui->editUser->setFocus();
 }
@@ -40,8 +42,9 @@ void LoginView::onLoginClicked()
         QMessageBox::warning(this, "提示", "请输入用户名和密码");
         return;
     }
-    // 下一步：这里改成 Database::checkLogin() 去数据库里校验
-    emit loginRequested(user, pwd);
+
+    // 下一步：这里改成 Database::checkLogin(user, pwd)，校验通过再 emit
+    emit loginSuccess();
 }
 
 void LoginView::onRegisterClicked()

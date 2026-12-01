@@ -7,16 +7,16 @@
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
     <layout class="QHBoxLayout" name="hbTop">
-     <item><widget class="QPushButton" name="btnBack"><property name="minimumSize"><size><width>80</width><height>30</height></size></property><property name="text"><string>← 返回</string></property></widget></item>
+     <item><widget class="QPushButton" name="btBack"><property name="minimumSize"><size><width>80</width><height>30</height></size></property><property name="text"><string>← 返回</string></property></widget></item>
      <item><spacer name="sp1"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
      <item>
-      <widget class="QLabel" name="lbTitle">
+      <widget class="QLabel" name="labelTitle">
        <property name="font"><font><pointsize>11</pointsize><weight>75</weight></font></property>
        <property name="text"><string>医院诊疗系统</string></property>
       </widget>
      </item>
      <item><spacer name="sp2"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
-     <item><widget class="QPushButton" name="btnLogout"><property name="minimumSize"><size><width>80</width><height>30</height></size></property><property name="text"><string>注销</string></property></widget></item>
+     <item><widget class="QPushButton" name="btLogout"><property name="minimumSize"><size><width>80</width><height>30</height></size></property><property name="text"><string>注销</string></property></widget></item>
     </layout>
    </item>
    <item>

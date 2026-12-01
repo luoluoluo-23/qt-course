@@ -16,7 +16,8 @@ public:
     QString userName() const;
 
 signals:
-    void loginRequested(const QString &user, const QString &pwd);
+    // 登录成功（目前只校验非空，接数据库后改成查到记录才发）
+    void loginSuccess();
     void registerRequested();
 
 private slots:

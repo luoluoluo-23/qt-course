@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>PatientEditView</class>
- <widget class="QDialog" name="PatientEditView">
+ <widget class="QWidget" name="PatientEditView">
   <property name="geometry"><rect><x>0</x><y>0</y><width>460</width><height>420</height></rect></property>
   <property name="windowTitle"><string>编辑患者信息</string></property>
   <layout class="QVBoxLayout" name="verticalLayout">

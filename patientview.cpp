@@ -5,7 +5,8 @@
 #include <QPushButton>
 
 PatientView::PatientView(QWidget *parent)
-    : QWidget(parent), ui(new Ui::PatientView)
+    : QWidget(parent)
+    , ui(new Ui::PatientView)
 {
     ui->setupUi(this);
 
@@ -27,7 +28,8 @@ void PatientView::onSearchClicked()
 
 void PatientView::onAddClicked()
 {
-    QMessageBox::information(this, "提示", "患者管理：添加功能下一步实现");
+    // 添加患者：把编辑页压进栈（不是弹模态对话框）
+    emit goPatientEditView();
 }
 
 void PatientView::onDeleteClicked()

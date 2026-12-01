@@ -12,6 +12,10 @@ public:
     explicit PatientView(QWidget *parent = nullptr);
     ~PatientView();
 
+signals:
+    // 「添加」按钮：请 MasterView 把编辑页压进栈
+    void goPatientEditView();
+
 private slots:
     void onSearchClicked();
     void onAddClicked();

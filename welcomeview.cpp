@@ -4,13 +4,15 @@
 #include <QPushButton>
 
 WelcomeView::WelcomeView(QWidget *parent)
-    : QWidget(parent), ui(new Ui::WelcomeView)
+    : QWidget(parent)
+    , ui(new Ui::WelcomeView)
 {
     ui->setupUi(this);
 
-    connect(ui->btnDepartment, &QPushButton::clicked, this, &WelcomeView::departmentClicked);
-    connect(ui->btnDoctor, &QPushButton::clicked, this, &WelcomeView::doctorClicked);
-    connect(ui->btnPatient, &QPushButton::clicked, this, &WelcomeView::patientClicked);
+    // 按钮点击直接转发成同名信号（信号连信号）
+    connect(ui->btnDepartment, &QPushButton::clicked, this, &WelcomeView::goDepartmentView);
+    connect(ui->btnDoctor, &QPushButton::clicked, this, &WelcomeView::goDoctorView);
+    connect(ui->btnPatient, &QPushButton::clicked, this, &WelcomeView::goPatientView);
 }
 
 WelcomeView::~WelcomeView()
@@ -20,7 +22,7 @@ WelcomeView::~WelcomeView()
 
 void WelcomeView::setUserInfo(const QString &name, const QString &studentNo)
 {
-    ui->lbUser->setText(QString("当前用户：%1    学号：%2")
-                            .arg(name.isEmpty() ? "-" : name,
-                                 studentNo.isEmpty() ? "-" : studentNo));
+    ui->lbUser->setText(QStringLiteral("当前用户：%1    学号：%2")
+                            .arg(name.isEmpty() ? QStringLiteral("-") : name,
+                                 studentNo.isEmpty() ? QStringLiteral("-") : studentNo));
 }
