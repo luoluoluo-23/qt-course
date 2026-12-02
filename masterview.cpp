@@ -3,6 +3,7 @@
 
 #include "departmentview.h"
 #include "doctorview.h"
+#include "idatabase.h"
 #include "loginview.h"
 #include "patienteditview.h"
 #include "patientview.h"
@@ -17,6 +18,9 @@ MasterView::MasterView(QWidget *parent)
     , ui(new Ui::MasterView)
 {
     ui->setupUi(this);
+
+    // 数据库对象在这里实例化一次（单例），之后所有页面共用这一个连接
+    IDatabase::getInstance();
 
     // 学号先写死，等接上数据库后改成从 User 表里读
     m_studentNo = QStringLiteral("2024414300219");
@@ -57,7 +61,17 @@ void MasterView::onRegisterRequested()
 
 void MasterView::onLoginSuccess()
 {
-    m_userName = loginView->userName();
+    const QString user = loginView->userName();
+
+    // 登录成功后从 User 表里取 FULLNAME / STUDENT_NO，显示在欢迎页上
+    const QStringList info = IDatabase::getInstance().userInfo(user);
+    if (info.size() >= 2) {
+        m_userName = info.at(0);
+        m_studentNo = info.at(1);
+    } else {
+        m_userName = user;
+    }
+
     goWelcomView();
 }
 

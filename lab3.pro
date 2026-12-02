@@ -7,6 +7,7 @@ TEMPLATE  = app
 CONFIG   += c++11
 
 SOURCES += main.cpp \
+           idatabase.cpp \
            loginview.cpp \
            welcomeview.cpp \
            masterview.cpp \
@@ -15,7 +16,8 @@ SOURCES += main.cpp \
            departmentview.cpp \
            patienteditview.cpp
 
-HEADERS += loginview.h \
+HEADERS += idatabase.h \
+           loginview.h \
            welcomeview.h \
            masterview.h \
            patientview.h \

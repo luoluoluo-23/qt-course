@@ -16,12 +16,13 @@ public:
     QString userName() const;
 
 signals:
-    // 登录成功（目前只校验非空，接数据库后改成查到记录才发）
+    // 用户名密码在数据库里校验通过
     void loginSuccess();
     void registerRequested();
 
 private slots:
-    void onLoginClicked();
+    // 按钮对象名 btSignIn，靠 Qt 的自动连接触发
+    void on_btSignIn_clicked();
     void onRegisterClicked();
 
 private:

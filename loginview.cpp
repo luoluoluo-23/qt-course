@@ -1,6 +1,8 @@
 #include "loginview.h"
 #include "ui_loginview.h"
 
+#include "idatabase.h"
+
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -11,9 +13,9 @@ LoginView::LoginView(QWidget *parent)
 {
     ui->setupUi(this);
 
-    connect(ui->btnLogin, &QPushButton::clicked, this, &LoginView::onLoginClicked);
+    // ui->btSignIn 走 on_btSignIn_clicked() 自动连接，不用手写 connect
     connect(ui->btnRegister, &QPushButton::clicked, this, &LoginView::onRegisterClicked);
-    connect(ui->editPwd, &QLineEdit::returnPressed, this, &LoginView::onLoginClicked);
+    connect(ui->inputUserPassword, &QLineEdit::returnPressed, this, &LoginView::on_btSignIn_clicked);
 }
 
 LoginView::~LoginView()
@@ -23,28 +25,34 @@ LoginView::~LoginView()
 
 void LoginView::clearInput()
 {
-    ui->editUser->clear();
-    ui->editPwd->clear();
-    ui->editUser->setFocus();
+    ui->inputUserPassword->clear();
+    ui->inputUserName->setFocus();
 }
 
 QString LoginView::userName() const
 {
-    return ui->editUser->text().trimmed();
+    return ui->inputUserName->text().trimmed();
 }
 
-void LoginView::onLoginClicked()
+void LoginView::on_btSignIn_clicked()
 {
-    const QString user = ui->editUser->text().trimmed();
-    const QString pwd = ui->editPwd->text();
+    const QString user = ui->inputUserName->text().trimmed();
+    const QString pwd = ui->inputUserPassword->text();
 
     if (user.isEmpty() || pwd.isEmpty()) {
         QMessageBox::warning(this, "提示", "请输入用户名和密码");
         return;
     }
 
-    // 下一步：这里改成 Database::checkLogin(user, pwd)，校验通过再 emit
-    emit loginSuccess();
+    QString status = IDatabase::getInstance().userLogin(ui->inputUserName->text(),
+                                                       ui->inputUserPassword->text());
+
+    if (status == "loginOK")
+        emit loginSuccess();
+    else if (status == "wrongPassword")
+        QMessageBox::warning(this, "登录失败", "密码不正确");
+    else
+        QMessageBox::warning(this, "登录失败", "用户名不存在");
 }
 
 void LoginView::onRegisterClicked()
