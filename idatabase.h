@@ -1,8 +1,10 @@
 #ifndef IDATABASE_H
 #define IDATABASE_H
 
+#include <QItemSelectionModel>
 #include <QObject>
 #include <QSqlDatabase>
+#include <QSqlTableModel>
 #include <QStringList>
 #include <QtSql>
 
@@ -29,6 +31,18 @@ public:
 
     // 取用户资料：返回 [FULLNAME, STUDENT_NO]，找不到时返回空表
     QStringList userInfo(QString userName);
+
+    // ---- 患者表：模型和选择模型放在这里，让多个页面共用一份 ----
+    // 页面被压栈/出栈时会销毁，模型放在单例里才不会跟着没了
+    QSqlTableModel *patientTabModel = nullptr;
+    QItemSelectionModel *thePatientSelection = nullptr;
+
+    bool initPatientModel();
+    int addNewPatient();
+    bool searchPatient(QString filter);
+    bool deleteCurrentPatient();
+    bool submitPatientEdit();
+    void revertPatientEdit();
 
 private:
     explicit IDatabase(QObject *parent = nullptr);

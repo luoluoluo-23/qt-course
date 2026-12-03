@@ -107,18 +107,17 @@ void MasterView::goPatientView()
     patientView = new PatientView(this);
     pushWidgetToStackView(patientView);
 
-    connect(patientView, SIGNAL(goPatientEditView()), this, SLOT(goPatientEditView()));
+    connect(patientView, SIGNAL(goPatientEditView(int)), this, SLOT(goPatientEditView(int)));
 }
 
-void MasterView::goPatientEditView()
+void MasterView::goPatientEditView(int rowNo)
 {
     qDebug() << "goPatientEditView";
-    patientEditView = new PatientEditView(this);
+    patientEditView = new PatientEditView(this, rowNo);
     pushWidgetToStackView(patientEditView);
 
     // 保存或取消都回到上一页（患者管理）
-    connect(patientEditView, SIGNAL(saved()), this, SLOT(goPreviousView()));
-    connect(patientEditView, SIGNAL(canceled()), this, SLOT(goPreviousView()));
+    connect(patientEditView, SIGNAL(goPreviousView()), this, SLOT(goPreviousView()));
 }
 
 void MasterView::goPreviousView()

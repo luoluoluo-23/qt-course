@@ -13,8 +13,8 @@ public:
     ~PatientView();
 
 signals:
-    // 「添加」按钮：请 MasterView 把编辑页压进栈
-    void goPatientEditView();
+    // 「添加」/「修改」按钮：请 MasterView 把编辑页压进栈，row 是模型里的行号
+    void goPatientEditView(int row);
 
 private slots:
     void onSearchClicked();

@@ -36,7 +36,7 @@ private slots:
     void goDepartmentView();
     void goDoctorView();
     void goPatientView();
-    void goPatientEditView();
+    void goPatientEditView(int rowNo);
 
     // 返回上一页（出栈）
     void goPreviousView();

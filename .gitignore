@@ -2,3 +2,4 @@ build/
 *.o
 *.pro.user
 _ui_shots/
+_shots_lab4/
