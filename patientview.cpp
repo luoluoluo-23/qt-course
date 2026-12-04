@@ -73,10 +73,17 @@ void PatientView::onSearchClicked()
 {
     // %1 是输入关键字，前后各一个 % 就是模糊查询（SQL 的 like 通配符）
     QString filter = QString("name like '%%1%'").arg(ui->editSearch->text());
-    if (!IDatabase::getInstance().searchPatient(filter))
+    if (!IDatabase::getInstance().searchPatient(filter)) {
         QMessageBox::warning(this, QStringLiteral("查找"),
                              QStringLiteral("查询失败：") +
                                  IDatabase::getInstance().patientTabModel->lastError().text());
+        return;
+    }
+
+    //查询没有结果时把状态说清楚，而不是留一张空表
+    if (IDatabase::getInstance().patientTabModel->rowCount() == 0)
+        QMessageBox::information(this, QStringLiteral("查找"),
+                                 QStringLiteral("没有找到匹配的记录。"));
 }
 
 void PatientView::onAddClicked()
