@@ -14,7 +14,8 @@ SOURCES += main.cpp \
            patientview.cpp \
            doctorview.cpp \
            departmentview.cpp \
-           patienteditview.cpp
+           patienteditview.cpp \
+        patientvalidator.cpp
 
 HEADERS += idatabase.h \
            loginview.h \
@@ -23,7 +24,8 @@ HEADERS += idatabase.h \
            patientview.h \
            doctorview.h \
            departmentview.h \
-           patienteditview.h
+           patienteditview.h \
+        patientvalidator.h
 
 FORMS   += loginview.ui \
            welcomeview.ui \

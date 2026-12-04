@@ -2,11 +2,13 @@
 #include "ui_patienteditview.h"
 
 #include "idatabase.h"
+#include "patientvalidator.h"
 
 #include <QDataWidgetMapper>
 #include <QDebug>
 #include <QMessageBox>
 #include <QSqlError>
+#include <QSqlQuery>
 #include <QPushButton>
 #include <QSqlTableModel>
 
@@ -48,12 +50,52 @@ PatientEditView::~PatientEditView()
 
 void PatientEditView::onSaveClicked()
 {
-    // 姓名是唯一必填项，空着就不让提交（NOT NULL 之外先拦一层）
-    if (ui->editName->text().trimmed().isEmpty()) {
-        QMessageBox::information(this, QStringLiteral("保存"),
-                                 QStringLiteral("姓名不能为空。"));
+    // 保存前先把界面上填的东西按格式过一遍，不合格就不提交、停在原处
+    QString error;
+    if (!PatientValidator::isValidName(ui->editName->text(), &error)) {
+        QMessageBox::information(this, QStringLiteral("保存"), error);
         ui->editName->setFocus();
         return;
+    }
+    if (!PatientValidator::isValidIdCard(ui->editIdCard->text(), &error)) {
+        QMessageBox::information(this, QStringLiteral("保存"), error);
+        ui->editIdCard->setFocus();
+        return;
+    }
+    if (!PatientValidator::isValidMobile(ui->editPhone->text(), &error)) {
+        QMessageBox::information(this, QStringLiteral("保存"), error);
+        ui->editPhone->setFocus();
+        return;
+    }
+    if (!PatientValidator::isValidBirthDate(ui->deDob->date(), &error)) {
+        QMessageBox::information(this, QStringLiteral("保存"), error);
+        ui->deDob->setFocus();
+        return;
+    }
+    if (!PatientValidator::isValidHeight(ui->sbHeight->value(), &error)) {
+        QMessageBox::information(this, QStringLiteral("保存"), error);
+        ui->sbHeight->setFocus();
+        return;
+    }
+    if (!PatientValidator::isValidWeight(ui->sbWeight->value(), &error)) {
+        QMessageBox::information(this, QStringLiteral("保存"), error);
+        ui->sbWeight->setFocus();
+        return;
+    }
+
+    // 身份证不允许两个人一样：当前这条记录之外再查到同一个号码就拦下来
+    if (!ui->editIdCard->text().trimmed().isEmpty()) {
+        QSqlQuery query(IDatabase::getInstance().sqlDatabase());
+        query.prepare(QStringLiteral(
+            "select count(*) from Patient where ID_CARD = :card and ID <> :id"));
+        query.bindValue(":card", ui->editIdCard->text().trimmed());
+        query.bindValue(":id", ui->editId->text().trimmed());
+        if (query.exec() && query.next() && query.value(0).toInt() > 0) {
+            QMessageBox::information(this, QStringLiteral("保存"),
+                                     QStringLiteral("这个身份证号已经登记过别的患者了。"));
+            ui->editIdCard->setFocus();
+            return;
+        }
     }
 
     // 先把界面上的值收进模型，再把模型里的改动真正写进数据库

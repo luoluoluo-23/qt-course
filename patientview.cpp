@@ -71,8 +71,19 @@ PatientView::~PatientView()
 
 void PatientView::onSearchClicked()
 {
-    // %1 是输入关键字，前后各一个 % 就是模糊查询（SQL 的 like 通配符）
-    QString filter = QString("name like '%%1%'").arg(ui->editSearch->text());
+    // 输入框提示的是「姓名 / 编号 / 身份证 / 手机号」，所以这四列都要参与模糊匹配，
+    // 不然只按姓名查，编号和身份证会查不出东西。
+    const QString key = ui->editSearch->text().trimmed();
+    QString filter;
+    if (!key.isEmpty()) {
+        // 关键字里的单引号要转义，否则会把拼出来的 SQL 弄坏
+        QString escaped = key;
+        escaped.replace(QLatin1Char('\''), QLatin1String("''"));
+        filter = QStringLiteral("ID like '%%1%' or ID_CARD like '%%1%'"
+                                " or NAME like '%%1%' or MOBILEPHONE like '%%1%'")
+                     .arg(escaped);
+    }
+
     if (!IDatabase::getInstance().searchPatient(filter)) {
         QMessageBox::warning(this, QStringLiteral("查找"),
                              QStringLiteral("查询失败：") +
