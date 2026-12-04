@@ -5,6 +5,8 @@
 
 #include <QDataWidgetMapper>
 #include <QDebug>
+#include <QMessageBox>
+#include <QSqlError>
 #include <QPushButton>
 #include <QSqlTableModel>
 
@@ -46,9 +48,23 @@ PatientEditView::~PatientEditView()
 
 void PatientEditView::onSaveClicked()
 {
+    // 姓名是唯一必填项，空着就不让提交（NOT NULL 之外先拦一层）
+    if (ui->editName->text().trimmed().isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("保存"),
+                                 QStringLiteral("姓名不能为空。"));
+        ui->editName->setFocus();
+        return;
+    }
+
     // 先把界面上的值收进模型，再把模型里的改动真正写进数据库
     dataMapper->submit();
-    IDatabase::getInstance().submitPatientEdit();
+    if (!IDatabase::getInstance().submitPatientEdit()) {
+        // 提交失败时留在本页，把数据库给的错误原样告诉用户
+        QMessageBox::warning(this, QStringLiteral("保存"),
+                             QStringLiteral("保存失败：") +
+                                 IDatabase::getInstance().patientTabModel->lastError().text());
+        return;
+    }
     emit goPreviousView();
 }
 

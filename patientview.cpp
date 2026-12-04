@@ -4,6 +4,7 @@
 #include "idatabase.h"
 
 #include <QHeaderView>
+#include <QSqlError>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStyledItemDelegate>
@@ -32,6 +33,8 @@ PatientView::PatientView(QWidget *parent)
     // 患者表的模型放在 IDatabase 单例里，这个页面只是把它接到 tableView 上
     IDatabase &iDatabase = IDatabase::getInstance();
     if (iDatabase.initPatientModel()) {
+        // 每次进来都清掉上一次的查找条件，否则列表会停在上次的筛选结果上
+        iDatabase.searchPatient(QString());
         ui->tableView->setModel(iDatabase.patientTabModel);
         ui->tableView->setSelectionModel(iDatabase.thePatientSelection);
         ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);   //一次选中一行
@@ -40,6 +43,19 @@ PatientView::PatientView(QWidget *parent)
         ui->tableView->setAlternatingRowColors(true);                         //隔行变色
         ui->tableView->setItemDelegateForColumn(iDatabase.patientTabModel->fieldIndex("SEX"),
                                                 new SexDelegate(ui->tableView)); //性别显示成男/女
+
+        // 表头：最后一列填满剩余宽度、文字居中；行高稍微放大一点
+        QHeaderView *header = ui->tableView->horizontalHeader();
+        header->setDefaultAlignment(Qt::AlignCenter);
+        header->setStretchLastSection(true);
+        ui->tableView->verticalHeader()->setDefaultSectionSize(28);
+        ui->tableView->setWordWrap(false);
+        // 列宽固定下来，避免出现横向滚动条（编号是 UUID，给窄一点让它省略显示）
+        const int widths[] = { 110, 155, 60, 46, 92, 46, 46, 108, 145 }; // 编号 身份证 姓名 性别 生日 身高 体重 手机 创建时间
+        for (int c = 0; c < 9; ++c)
+            ui->tableView->setColumnWidth(c, widths[c]);
+        // AGE 在实验里没有维护（一直是空/0），列太挤就先不显示
+        ui->tableView->setColumnHidden(iDatabase.patientTabModel->fieldIndex("AGE"), true);
     }
 
     connect(ui->btnSearch, &QPushButton::clicked, this, &PatientView::onSearchClicked);
@@ -57,7 +73,10 @@ void PatientView::onSearchClicked()
 {
     // %1 是输入关键字，前后各一个 % 就是模糊查询（SQL 的 like 通配符）
     QString filter = QString("name like '%%1%'").arg(ui->editSearch->text());
-    IDatabase::getInstance().searchPatient(filter);
+    if (!IDatabase::getInstance().searchPatient(filter))
+        QMessageBox::warning(this, QStringLiteral("查找"),
+                             QStringLiteral("查询失败：") +
+                                 IDatabase::getInstance().patientTabModel->lastError().text());
 }
 
 void PatientView::onAddClicked()
@@ -70,12 +89,37 @@ void PatientView::onAddClicked()
 
 void PatientView::onDeleteClicked()
 {
-    IDatabase::getInstance().deleteCurrentPatient();
+    // 没选中行就删，模型里 row 是 -1，什么都不会发生，这里先说清楚
+    if (!IDatabase::getInstance().thePatientSelection->currentIndex().isValid()) {
+        QMessageBox::information(this, QStringLiteral("删除"),
+                                 QStringLiteral("请先在表格里选中要删除的一行。"));
+        return;
+    }
+
+    const int row = IDatabase::getInstance().thePatientSelection->currentIndex().row();
+    const QString name = IDatabase::getInstance()
+                             .patientTabModel->record(row)
+                             .value("NAME")
+                             .toString();
+    if (QMessageBox::question(this, QStringLiteral("删除"),
+                              QStringLiteral("确定删除「%1」这条记录吗？").arg(name))
+        != QMessageBox::Yes)
+        return;
+
+    if (!IDatabase::getInstance().deleteCurrentPatient())
+        QMessageBox::warning(this, QStringLiteral("删除"),
+                             QStringLiteral("删除失败：") +
+                                 IDatabase::getInstance().patientTabModel->lastError().text());
 }
 
 void PatientView::onModifyClicked()
 {
     // 修改当前选中的那一行
-    int row = IDatabase::getInstance().thePatientSelection->currentIndex().row();
-    emit goPatientEditView(row);
+    QModelIndex curIndex = IDatabase::getInstance().thePatientSelection->currentIndex();
+    if (!curIndex.isValid()) {
+        QMessageBox::information(this, QStringLiteral("修改"),
+                                 QStringLiteral("请先在表格里选中要修改的一行。"));
+        return;
+    }
+    emit goPatientEditView(curIndex.row());
 }

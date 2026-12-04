@@ -9,6 +9,8 @@
     <layout class="QHBoxLayout" name="hbBar">
      <item>
       <widget class="QLineEdit" name="editSearch">
+       <property name="minimumSize"><size><width>240</width><height>28</height></size></property>
+       <property name="maximumSize"><size><width>280</width><height>28</height></size></property>
        <property name="placeholderText"><string>输入姓名 / 编号 / 身份证 / 手机号</string></property>
        <property name="clearButtonEnabled"><bool>true</bool></property>
       </widget>
@@ -17,6 +19,7 @@
      <item><widget class="QPushButton" name="btnAdd"><property name="minimumSize"><size><width>80</width><height>28</height></size></property><property name="text"><string>添加</string></property></widget></item>
      <item><widget class="QPushButton" name="btnDelete"><property name="minimumSize"><size><width>80</width><height>28</height></size></property><property name="text"><string>删除</string></property></widget></item>
      <item><widget class="QPushButton" name="btnModify"><property name="minimumSize"><size><width>80</width><height>28</height></size></property><property name="text"><string>修改</string></property></widget></item>
+     <item><spacer name="spBar"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
     </layout>
    </item>
    <item>

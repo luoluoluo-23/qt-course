@@ -52,8 +52,12 @@ void IDatabase::ininDatabase()
 
     if (!database.open()) { //打开数据库
         qDebug() << "failed to open database";
-    } else
+    } else {
+        // SQLite 默认不检查外键，每个连接都要手动打开一次
+        QSqlQuery pragma(database);
+        pragma.exec("PRAGMA foreign_keys = ON");
         qDebug() << "open database is ok";
+    }
 }
 
 QString IDatabase::userLogin(QString userName, QString password)
@@ -92,6 +96,11 @@ QStringList IDatabase::userInfo(QString userName)
 
 bool IDatabase::initPatientModel()
 {
+    // 患者页每次进来都会 new 一个新的 PatientView，但模型只应该有一份：
+    // 否则每进一次页面就多一个模型，而且之前搜过的条件也会丢
+    if (patientTabModel != nullptr)
+        return true;
+
     patientTabModel = new QSqlTableModel(this, database);
     patientTabModel->setTable("patient");
     patientTabModel->setEditStrategy(
@@ -143,9 +152,13 @@ bool IDatabase::searchPatient(QString filter)
 bool IDatabase::deleteCurrentPatient()
 {
     QModelIndex curIndex = thePatientSelection->currentIndex(); //获取当前选择单元格的模型索引
+    if (!curIndex.isValid())                                    //没有选中任何行
+        return false;
+
     patientTabModel->removeRow(curIndex.row());
-    patientTabModel->submitAll();
+    bool ok = patientTabModel->submitAll();
     patientTabModel->select();
+    return ok;
 }
 
 bool IDatabase::submitPatientEdit()

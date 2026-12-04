@@ -22,8 +22,9 @@ MasterView::MasterView(QWidget *parent)
     // 数据库对象在这里实例化一次（单例），之后所有页面共用这一个连接
     IDatabase::getInstance();
 
-    // 学号先写死，等接上数据库后改成从 User 表里读
-    m_studentNo = QStringLiteral("2024414300219");
+    // 登录成功后会用 User 表里的 FULLNAME / STUDENT_NO 覆盖这两个值
+    m_userName = QString();
+    m_studentNo = QString();
 
     // 槽名 on_stackedWidget_currentChanged / on_btBack_clicked 由 Qt 自动连接，
     // 不需要手写 connect。

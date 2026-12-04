@@ -32,6 +32,9 @@ public:
     // 取用户资料：返回 [FULLNAME, STUDENT_NO]，找不到时返回空表
     QStringList userInfo(QString userName);
 
+    // 给别的页面直接拿去查（科室/医生这种只读列表用）
+    QSqlDatabase sqlDatabase() const { return database; }
+
     // ---- 患者表：模型和选择模型放在这里，让多个页面共用一份 ----
     // 页面被压栈/出栈时会销毁，模型放在单例里才不会跟着没了
     QSqlTableModel *patientTabModel = nullptr;
