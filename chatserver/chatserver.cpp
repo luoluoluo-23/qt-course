@@ -74,7 +74,12 @@ void ChatServer::onJsonReceived(ServerWorker *sender, const QJsonObject &json)
 
 void ChatServer::handleLogin(ServerWorker *sender, const QJsonObject &json)
 {
-    const QString name = json.value("name").toString().trimmed();
+    // 视频里登录用的是 username 字段，这里兼容一下 name / text
+    QString name = json.value("username").toString().trimmed();
+    if (name.isEmpty())
+        name = json.value("name").toString().trimmed();
+    if (name.isEmpty())
+        name = json.value("text").toString().trimmed();
     if (name.isEmpty()) {
         QJsonObject error;
         error.insert("type", "system");
@@ -96,11 +101,13 @@ void ChatServer::handleLogin(ServerWorker *sender, const QJsonObject &json)
     sender->setUserName(name);
     emit logMessage(QString("用户 %1 上线（%2）").arg(name, sender->peerAddress()));
 
-    QJsonObject welcome;
-    welcome.insert("type", "system");
-    welcome.insert("text", QString("欢迎 %1 加入聊天室").arg(name));
-    broadcast(welcome);
+    // 通知所有人（包括自己）有新用户进来了，客户端收到 newuser 就往列表里加一行
+    QJsonObject joined;
+    joined.insert("type", "newuser");
+    joined.insert("username", name);
+    broadcast(joined);
 
+    // 再把完整的在线名单推一遍，掉线重连、错过消息的客户端也能对齐
     broadcastUserList();
 }
 
@@ -120,12 +127,12 @@ void ChatServer::handleMessage(ServerWorker *sender, const QJsonObject &json)
 
     QJsonObject message;
     message.insert("type", "message");
-    message.insert("name", sender->userName());
+    message.insert("sender", sender->userName());
     message.insert("text", text);
     message.insert("time", QTime::currentTime().toString("HH:mm:ss"));
 
     emit logMessage(QString("[广播] %1：%2").arg(sender->userName(), text));
-    broadcast(message);
+    broadcast(message, sender);  // 发送者自己已经在本机显示过了
 }
 
 void ChatServer::handleLogout(ServerWorker *sender)
@@ -137,10 +144,10 @@ void ChatServer::handleLogout(ServerWorker *sender)
     sender->setUserName(QString());
     emit logMessage(QString("用户 %1 退出了聊天室").arg(name));
 
-    QJsonObject bye;
-    bye.insert("type", "system");
-    bye.insert("text", QString("%1 离开了聊天室").arg(name));
-    broadcast(bye);
+    QJsonObject left;
+    left.insert("type", "userleft");
+    left.insert("username", name);
+    broadcast(left);
 
     broadcastUserList();
 }
@@ -156,10 +163,10 @@ void ChatServer::onWorkerDisconnected(ServerWorker *sender)
 
     if (wasLoggedIn) {
         emit logMessage(QString("用户 %1 掉线了（%2）").arg(name, address));
-        QJsonObject bye;
-        bye.insert("type", "system");
-        bye.insert("text", QString("%1 掉线了").arg(name));
-        broadcast(bye);
+        QJsonObject left;
+        left.insert("type", "userleft");
+        left.insert("username", name);
+        broadcast(left);
     } else {
         emit logMessage(QString("客户端 %1 断开（未登录）").arg(address));
     }

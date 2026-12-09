@@ -78,7 +78,7 @@ void MainWindow::onClientConnected()
     // 连上之后先自报家门，服务器登记昵称并广播用户列表
     QJsonObject login;
     login.insert("type", "login");
-    login.insert("name", m_userName);
+    login.insert("username", m_userName);
     m_client->sendJson(login);
 
     setLoginState(true);
@@ -128,6 +128,9 @@ void MainWindow::on_sayButtom_clicked()
     message.insert("text", text);
     m_client->sendJson(message);
 
+    // 服务器广播时会排除发送者，所以自己的发言在本机先显示一遍
+    appendMessage(QString("[%1] 我：%2").arg(QTime::currentTime().toString("HH:mm:ss"), text));
+
     ui->lineEdit->clear();
     ui->lineEdit->setFocus();
 }
@@ -146,11 +149,36 @@ void MainWindow::onJsonReceived(const QJsonObject &json)
 {
     const QString type = json.value("type").toString();
 
-    if (type == "message") {
-        const QString name = json.value("name").toString();
-        const QString text = json.value("text").toString();
+    if (type.compare("message", Qt::CaseInsensitive) == 0) {
+        // 服务器补上了 sender 字段，告诉客户端这条是谁说的
+        const QString sender = json.value("sender").toString();
+        const QString text = json.value("text").toString().trimmed();
+        if (text.isEmpty())
+            return;
+
         const QString time = json.value("time").toString();
-        appendMessage(QString("[%1] %2：%3").arg(time, name, text));
+        if (time.isEmpty())
+            appendMessage(QString("%1：%2").arg(sender, text));
+        else
+            appendMessage(QString("[%1] %2：%3").arg(time, sender, text));
+    } else if (type.compare("newuser", Qt::CaseInsensitive) == 0) {
+        // 有新用户进来：往右侧名单里加一行，并在聊天区提示一下
+        const QString user = json.value("username").toString();
+        if (user.isEmpty())
+            return;
+
+        if (ui->listWidget->findItems(user, Qt::MatchExactly).isEmpty())
+            ui->listWidget->addItem(user);
+        appendMessage(QString("· %1 加入了聊天室").arg(user));
+    } else if (type.compare("userleft", Qt::CaseInsensitive) == 0) {
+        const QString user = json.value("username").toString();
+        if (user.isEmpty())
+            return;
+
+        const QList<QListWidgetItem *> items = ui->listWidget->findItems(user, Qt::MatchExactly);
+        for (QListWidgetItem *item : items)
+            delete ui->listWidget->takeItem(ui->listWidget->row(item));
+        appendMessage(QString("· %1 离开了聊天室").arg(user));
     } else if (type == "system") {
         appendMessage(QString("· %1").arg(json.value("text").toString()));
     } else if (type == "userList") {

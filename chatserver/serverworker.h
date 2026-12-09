@@ -38,10 +38,7 @@ private slots:
     void onDisconnected();
 
 private:
-    void processBuffer();
-
     QTcpSocket *m_socket = nullptr;
-    QByteArray m_buffer;
     QString m_userName;
 };
 

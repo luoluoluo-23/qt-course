@@ -1,5 +1,6 @@
 #include "chatclient.h"
 
+#include <QDataStream>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTcpSocket>
@@ -16,7 +17,6 @@ void ChatClient::connectToServer(const QString &host, quint16 port)
         m_socket->deleteLater();
     }
 
-    m_buffer.clear();
     m_socket = new QTcpSocket(this);
 
     connect(m_socket, &QTcpSocket::connected, this, &ChatClient::onConnected);
@@ -45,10 +45,12 @@ void ChatClient::sendJson(const QJsonObject &json)
     if (!isConnected())
         return;
 
-    // 与服务器约定：一条 JSON 占一行
-    QByteArray data = QJsonDocument(json).toJson(QJsonDocument::Compact);
-    data.append('\n');
-    m_socket->write(data);
+    // 与服务器约定：JSON 紧凑序列化后用 QDataStream 写出去（自带长度）
+    const QByteArray data = QJsonDocument(json).toJson(QJsonDocument::Compact);
+
+    QDataStream stream(m_socket);
+    stream.setVersion(QDataStream::Qt_5_12);
+    stream << data;
 }
 
 void ChatClient::onConnected()
@@ -73,22 +75,21 @@ void ChatClient::onReadyRead()
     if (m_socket == nullptr)
         return;
 
-    m_buffer.append(m_socket->readAll());
-    processBuffer();
-}
+    QDataStream stream(m_socket);
+    stream.setVersion(QDataStream::Qt_5_12);
 
-void ChatClient::processBuffer()
-{
-    int newline = m_buffer.indexOf('\n');
-    while (newline >= 0) {
-        const QByteArray line = m_buffer.left(newline);
-        m_buffer.remove(0, newline + 1);
-        if (!line.trimmed().isEmpty()) {
-            QJsonParseError error;
-            const QJsonDocument doc = QJsonDocument::fromJson(line, &error);
-            if (error.error == QJsonParseError::NoError && doc.isObject())
-                emit jsonReceived(doc.object());
-        }
-        newline = m_buffer.indexOf('\n');
+    for (;;) {
+        stream.startTransaction();
+        QByteArray data;
+        stream >> data;
+        if (!stream.commitTransaction())
+            break;  // 数据还没收全
+
+        QJsonParseError error;
+        const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
+        if (error.error == QJsonParseError::NoError && doc.isObject())
+            emit jsonReceived(doc.object());
+        else
+            emit errorMessage(QString("收到无法解析的数据：%1").arg(QString::fromUtf8(data)));
     }
 }

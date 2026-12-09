@@ -35,10 +35,7 @@ private slots:
     void onSocketError(QAbstractSocket::SocketError error);
 
 private:
-    void processBuffer();
-
     QTcpSocket *m_socket = nullptr;
-    QByteArray m_buffer;
 };
 
 #endif // CHATCLIENT_H

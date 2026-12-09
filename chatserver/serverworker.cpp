@@ -1,5 +1,6 @@
 #include "serverworker.h"
 
+#include <QDataStream>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -46,10 +47,17 @@ void ServerWorker::sendJson(const QJsonObject &json)
     if (m_socket == nullptr || m_socket->state() != QAbstractSocket::ConnectedState)
         return;
 
-    // 一条 JSON 占一行，接收端按行切分
-    QByteArray data = QJsonDocument(json).toJson(QJsonDocument::Compact);
-    data.append('\n');
-    m_socket->write(data);
+    // 一条 JSON 序列化成一串字节，前面由 QDataStream 自动带上长度，
+    // 接收端用事务的方式读，就不会出现粘包 / 半包的问题
+    const QByteArray data = QJsonDocument(json).toJson(QJsonDocument::Compact);
+
+    QDataStream stream(m_socket);
+    stream.setVersion(QDataStream::Qt_5_12);
+    stream << data;
+
+    emit logMessage(QString("Sent to %1: %2")
+                    .arg(m_userName.isEmpty() ? peerAddress() : m_userName,
+                         QString::fromUtf8(data)));
 }
 
 void ServerWorker::onReadyRead()
@@ -57,26 +65,26 @@ void ServerWorker::onReadyRead()
     if (m_socket == nullptr)
         return;
 
-    m_buffer.append(m_socket->readAll());
-    processBuffer();
-}
+    QDataStream stream(m_socket);
+    stream.setVersion(QDataStream::Qt_5_12);
 
-// 处理粘包：缓冲区里可能一次收到多条、也可能只收到半条
-void ServerWorker::processBuffer()
-{
-    int newline = m_buffer.indexOf('\n');
-    while (newline >= 0) {
-        const QByteArray line = m_buffer.left(newline);
-        m_buffer.remove(0, newline + 1);
-        if (!line.trimmed().isEmpty()) {
-            QJsonParseError error;
-            const QJsonDocument doc = QJsonDocument::fromJson(line, &error);
-            if (error.error == QJsonParseError::NoError && doc.isObject())
-                emit jsonReceived(this, doc.object());
-            else
-                emit logMessage(QString("收到无法解析的数据：%1").arg(QString::fromUtf8(line)));
-        }
-        newline = m_buffer.indexOf('\n');
+    for (;;) {
+        stream.startTransaction();
+        QByteArray data;
+        stream >> data;
+        if (!stream.commitTransaction())
+            break;  // 数据还没收全，等下一次 readyRead
+
+        emit logMessage(QString("Received from %1: %2")
+                        .arg(m_userName.isEmpty() ? peerAddress() : m_userName,
+                             QString::fromUtf8(data)));
+
+        QJsonParseError error;
+        const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
+        if (error.error == QJsonParseError::NoError && doc.isObject())
+            emit jsonReceived(this, doc.object());
+        else
+            emit logMessage(QString("收到无法解析的数据：%1").arg(QString::fromUtf8(data)));
     }
 }
 
