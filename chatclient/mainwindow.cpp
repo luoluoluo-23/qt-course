@@ -170,7 +170,8 @@ void MainWindow::onJsonReceived(const QJsonObject &json)
         if (ui->listWidget->findItems(user, Qt::MatchExactly).isEmpty())
             ui->listWidget->addItem(user);
         appendMessage(QString("· %1 加入了聊天室").arg(user));
-    } else if (type.compare("userleft", Qt::CaseInsensitive) == 0) {
+    } else if (type.compare("userleft", Qt::CaseInsensitive) == 0
+               || type.compare("userdisconnected", Qt::CaseInsensitive) == 0) {
         const QString user = json.value("username").toString();
         if (user.isEmpty())
             return;

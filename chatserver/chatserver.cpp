@@ -74,12 +74,12 @@ void ChatServer::onJsonReceived(ServerWorker *sender, const QJsonObject &json)
 
 void ChatServer::handleLogin(ServerWorker *sender, const QJsonObject &json)
 {
-    // 视频里登录用的是 username 字段，这里兼容一下 name / text
-    QString name = json.value("username").toString().trimmed();
+    // 视频里登录昵称是放在 text 字段里的，这里 username / name / text 都认
+    QString name = json.value("text").toString().trimmed();
+    if (name.isEmpty())
+        name = json.value("username").toString().trimmed();
     if (name.isEmpty())
         name = json.value("name").toString().trimmed();
-    if (name.isEmpty())
-        name = json.value("text").toString().trimmed();
     if (name.isEmpty()) {
         QJsonObject error;
         error.insert("type", "system");
@@ -145,7 +145,7 @@ void ChatServer::handleLogout(ServerWorker *sender)
     emit logMessage(QString("用户 %1 退出了聊天室").arg(name));
 
     QJsonObject left;
-    left.insert("type", "userleft");
+    left.insert("type", "userdisconnected");
     left.insert("username", name);
     broadcast(left);
 
@@ -164,7 +164,7 @@ void ChatServer::onWorkerDisconnected(ServerWorker *sender)
     if (wasLoggedIn) {
         emit logMessage(QString("用户 %1 掉线了（%2）").arg(name, address));
         QJsonObject left;
-        left.insert("type", "userleft");
+        left.insert("type", "userdisconnected");
         left.insert("username", name);
         broadcast(left);
     } else {
