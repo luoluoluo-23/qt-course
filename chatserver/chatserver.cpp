@@ -2,31 +2,31 @@
 #include "serverworker.h"
 
 #include <QJsonArray>
+#include <QThread>
 #include <QTime>
 #include <QJsonObject>
 
 ChatServer::ChatServer(QObject *parent)
     : QTcpServer(parent)
 {
+    // 最多同时服务 8 个客户端线程，多出来的连接会在池里排队
+    m_pool.setMaxThreadCount(qMax(4, QThread::idealThreadCount()));
 }
 
 // 有新的客户端连上来时，QTcpServer 会调这里，参数是这条连接的描述符
 void ChatServer::incomingConnection(qintptr socketDescriptor)
 {
-    auto *worker = new ServerWorker(this);
-    if (!worker->setSocketDescriptor(socketDescriptor)) {
-        worker->deleteLater();
-        emit logMessage("有客户端连接进来，但接管 socket 失败");
-        return;
-    }
+    auto *worker = new ServerWorker(socketDescriptor, this);
 
+    // 信号是跨线程发出来的，Qt 会自动排队到主线程执行
     connect(worker, &ServerWorker::logMessage, this, &ChatServer::logMessage);
     connect(worker, &ServerWorker::jsonReceived, this, &ChatServer::onJsonReceived);
-    connect(worker, &ServerWorker::disconnected, this, &ChatServer::onWorkerDisconnected);
+    connect(worker, &ServerWorker::closed, this, &ChatServer::onWorkerDisconnected);
 
     m_clients.append(worker);
-    emit logMessage(QString("客户端 %1 已连接（当前 %2 个连接）")
-                    .arg(worker->peerAddress())
+    m_pool.start(worker);   // 交给线程池，run() 里阻塞收发
+
+    emit logMessage(QString("新的连接进来了，交给线程池处理（当前 %1 个连接）")
                     .arg(m_clients.size()));
 }
 
@@ -40,6 +40,12 @@ void ChatServer::stopServer()
 
     const auto clients = m_clients;
     m_clients.clear();
+    for (ServerWorker *worker : clients)
+        worker->requestStop();      // 让各线程的收发循环自己退出
+
+    // 给线程一点时间把「服务器已关闭」写出去，然后回收
+    if (!m_pool.waitForDone(3000))
+        emit logMessage("还有线程没退出，强制继续关闭");
     for (ServerWorker *worker : clients) {
         worker->disconnect(this);
         worker->deleteLater();

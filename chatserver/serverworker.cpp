@@ -4,91 +4,154 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMutexLocker>
 #include <QTcpSocket>
 
-ServerWorker::ServerWorker(QObject *parent)
+ServerWorker::ServerWorker(qintptr socketDescriptor, QObject *parent)
     : QObject(parent)
+    , m_descriptor(socketDescriptor)
 {
+    // 由我们自己 deleteLater()，不让线程池回收，否则 QObject 那部分会漏
+    setAutoDelete(false);
 }
 
 ServerWorker::~ServerWorker()
 {
 }
 
-// 把 QTcpServer 拿到的描述符接管过来，之后这个 worker 就代表这条连接
-bool ServerWorker::setSocketDescriptor(qintptr socketDescriptor)
+// ---------------- 跨线程安全的几个访问器 ----------------
+
+QString ServerWorker::userName() const
 {
-    if (m_socket != nullptr)
-        return false;
+    QMutexLocker locker(&m_mutex);
+    return m_userName;
+}
 
-    m_socket = new QTcpSocket(this);
-    if (!m_socket->setSocketDescriptor(socketDescriptor)) {
-        delete m_socket;
-        m_socket = nullptr;
-        return false;
-    }
+void ServerWorker::setUserName(const QString &name)
+{
+    QMutexLocker locker(&m_mutex);
+    m_userName = name;
+}
 
-    connect(m_socket, &QTcpSocket::readyRead, this, &ServerWorker::onReadyRead);
-    connect(m_socket, &QTcpSocket::disconnected, this, &ServerWorker::onDisconnected);
-    return true;
+bool ServerWorker::isLoggedIn() const
+{
+    QMutexLocker locker(&m_mutex);
+    return !m_userName.isEmpty();
 }
 
 QString ServerWorker::peerAddress() const
 {
-    if (m_socket == nullptr)
-        return QString();
-    return QString("%1:%2")
-            .arg(m_socket->peerAddress().toString())
-            .arg(m_socket->peerPort());
+    QMutexLocker locker(&m_mutex);
+    return m_peer;
 }
 
 void ServerWorker::sendJson(const QJsonObject &json)
 {
-    if (m_socket == nullptr || m_socket->state() != QAbstractSocket::ConnectedState)
+    QMutexLocker locker(&m_mutex);
+    if (m_stop)
         return;
-
-    // 一条 JSON 序列化成一串字节，前面由 QDataStream 自动带上长度，
-    // 接收端用事务的方式读，就不会出现粘包 / 半包的问题
-    const QByteArray data = QJsonDocument(json).toJson(QJsonDocument::Compact);
-
-    QDataStream stream(m_socket);
-    stream.setVersion(QDataStream::Qt_5_12);
-    stream << data;
-
-    emit logMessage(QString("Sent to %1: %2")
-                    .arg(m_userName.isEmpty() ? peerAddress() : m_userName,
-                         QString::fromUtf8(data)));
+    m_pending.append(QJsonDocument(json).toJson(QJsonDocument::Compact));
 }
 
-void ServerWorker::onReadyRead()
+void ServerWorker::requestStop()
 {
-    if (m_socket == nullptr)
-        return;
+    QMutexLocker locker(&m_mutex);
+    m_stop = true;
+}
 
-    QDataStream stream(m_socket);
-    stream.setVersion(QDataStream::Qt_5_12);
+bool ServerWorker::shouldStop()
+{
+    QMutexLocker locker(&m_mutex);
+    return m_stop;
+}
 
-    for (;;) {
-        stream.startTransaction();
-        QByteArray data;
-        stream >> data;
-        if (!stream.commitTransaction())
-            break;  // 数据还没收全，等下一次 readyRead
+// ---------------- 线程里跑的收发循环 ----------------
 
-        emit logMessage(QString("Received from %1: %2")
-                        .arg(m_userName.isEmpty() ? peerAddress() : m_userName,
+void ServerWorker::flushPending(QTcpSocket *socket)
+{
+    QList<QByteArray> outgoing;
+    QString name;
+    {
+        QMutexLocker locker(&m_mutex);
+        outgoing.swap(m_pending);
+        name = m_userName;
+    }
+
+    for (const QByteArray &data : outgoing) {
+        QDataStream stream(socket);
+        stream.setVersion(QDataStream::Qt_5_12);
+        stream << data;
+        emit logMessage(QString("Sent to %1: %2")
+                        .arg(name.isEmpty() ? peerAddress() : name,
                              QString::fromUtf8(data)));
-
-        QJsonParseError error;
-        const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
-        if (error.error == QJsonParseError::NoError && doc.isObject())
-            emit jsonReceived(this, doc.object());
-        else
-            emit logMessage(QString("收到无法解析的数据：%1").arg(QString::fromUtf8(data)));
     }
 }
 
-void ServerWorker::onDisconnected()
+void ServerWorker::run()
 {
-    emit disconnected(this);
+    QTcpSocket socket;
+    if (!socket.setSocketDescriptor(m_descriptor)) {
+        emit logMessage("有客户端连接进来，但接管 socket 失败");
+        emit closed(this);
+        return;
+    }
+
+    {
+        QMutexLocker locker(&m_mutex);
+        m_peer = QString("%1:%2")
+                .arg(socket.peerAddress().toString())
+                .arg(socket.peerPort());
+    }
+
+    emit logMessage(QString("客户端 %1 已连接").arg(peerAddress()));
+
+    QByteArray buffer;
+    bool connected = true;
+
+    while (connected && !shouldStop()) {
+        // 1) 把服务器排队的消息写出去
+        flushPending(&socket);
+
+        // 2) 收数据：没有可读的就等一小会儿，这样关闭服务器时能及时退出循环
+        if (socket.bytesAvailable() == 0 && !socket.waitForReadyRead(50)) {
+            if (socket.state() != QAbstractSocket::ConnectedState)
+                break;
+            continue;
+        }
+
+        buffer.append(socket.readAll());
+
+        // 3) 按 QDataStream 事务拆包，一条一条交给服务器
+        QDataStream stream(&buffer, QIODevice::ReadOnly);
+        stream.setVersion(QDataStream::Qt_5_12);
+        for (;;) {
+            stream.startTransaction();
+            QByteArray data;
+            stream >> data;
+            if (!stream.commitTransaction())
+                break;  // 还没收全，等下一次读
+
+            QString name = userName();
+            emit logMessage(QString("Received from %1: %2")
+                            .arg(name.isEmpty() ? peerAddress() : name,
+                                 QString::fromUtf8(data)));
+
+            QJsonParseError error;
+            const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
+            if (error.error == QJsonParseError::NoError && doc.isObject())
+                emit jsonReceived(this, doc.object());
+            else
+                emit logMessage(QString("收到无法解析的数据：%1").arg(QString::fromUtf8(data)));
+        }
+
+        if (socket.state() != QAbstractSocket::ConnectedState)
+            connected = false;
+    }
+
+    // 退出前把剩下的消息尽力写出去（比如「服务器已关闭」）
+    flushPending(&socket);
+    socket.flush();
+    socket.disconnectFromHost();
+
+    emit closed(this);
 }

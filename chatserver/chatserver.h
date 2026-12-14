@@ -2,13 +2,14 @@
 #define CHATSERVER_H
 
 #include <QTcpServer>
+#include <QThreadPool>
 #include <QVector>
 #include <QStringList>
 
 class ServerWorker;
 
 // 聊天服务器：只管接受连接、分发消息、维护在线名单，
-// 具体跟某个客户端收发由 ServerWorker 负责。
+// 每个连接交给线程池里的一个 ServerWorker（QRunnable）去收发。
 class ChatServer : public QTcpServer
 {
     Q_OBJECT
@@ -37,6 +38,7 @@ private:
     void handleMessage(ServerWorker *sender, const QJsonObject &json);
     void handleLogout(ServerWorker *sender);
 
+    QThreadPool m_pool;                 // 每个客户端占一个池线程
     QVector<ServerWorker *> m_clients;
 };
 
