@@ -74,6 +74,8 @@ void ChatServer::onJsonReceived(ServerWorker *sender, const QJsonObject &json)
         handleLogin(sender, json);
     else if (type == "message")
         handleMessage(sender, json);
+    else if (type == "private")
+        handlePrivate(sender, json);
     else if (type == "logout")
         handleLogout(sender);
 }
@@ -139,6 +141,65 @@ void ChatServer::handleMessage(ServerWorker *sender, const QJsonObject &json)
 
     emit logMessage(QString("[广播] %1：%2").arg(sender->userName(), text));
     broadcast(message, sender);  // 发送者自己已经在本机显示过了
+}
+
+void ChatServer::handlePrivate(ServerWorker *sender, const QJsonObject &json)
+{
+    if (!sender->isLoggedIn()) {
+        QJsonObject error;
+        error.insert("type", "system");
+        error.insert("text", "请先登录再发言");
+        sender->sendJson(error);
+        return;
+    }
+
+    const QString to = json.value("to").toString().trimmed();
+    const QString text = json.value("text").toString();
+    if (text.trimmed().isEmpty())
+        return;
+
+    const QString from = sender->userName();
+    if (to.isEmpty()) {
+        QJsonObject error;
+        error.insert("type", "system");
+        error.insert("text", "请先选择私聊对象");
+        sender->sendJson(error);
+        return;
+    }
+    if (to == from) {
+        QJsonObject error;
+        error.insert("type", "system");
+        error.insert("text", "不能给自己发私聊");
+        sender->sendJson(error);
+        return;
+    }
+
+    ServerWorker *target = nullptr;
+    for (ServerWorker *worker : m_clients) {
+        if (worker != sender && worker->userName() == to) {
+            target = worker;
+            break;
+        }
+    }
+    if (!target) {
+        QJsonObject error;
+        error.insert("type", "system");
+        error.insert("text", QString("用户「%1」不在线，私聊发送失败").arg(to));
+        sender->sendJson(error);
+        emit logMessage(QString("[私聊失败] %1 → %2：对方不在线").arg(from, to));
+        return;
+    }
+
+    QJsonObject message;
+    message.insert("type", "private");
+    message.insert("sender", from);
+    message.insert("to", to);
+    message.insert("text", text);
+    message.insert("time", QTime::currentTime().toString("HH:mm:ss"));
+
+    emit logMessage(QString("[私聊] %1 → %2：%3").arg(from, to, text));
+    target->sendJson(message);   // 只发给收信人
+    sender->sendJson(message);   // 给发送者回一份，客户端据此显示「我 → 对方」
 }
 
 void ChatServer::handleLogout(ServerWorker *sender)

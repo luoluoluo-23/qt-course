@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QJsonObject>
+#include <QPoint>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -27,6 +28,7 @@ private slots:
     void onClientDisconnected();
     void onClientError(const QString &text);
     void onJsonReceived(const QJsonObject &json);
+    void onUserListContextMenu(const QPoint &pos);
 
 private:
     void appendMessage(const QString &text);

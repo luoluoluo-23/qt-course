@@ -2,7 +2,12 @@
 #include "ui_mainwindow.h"
 #include "chatclient.h"
 
+#include <QAction>
+#include <QInputDialog>
 #include <QJsonArray>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QTime>
 
@@ -25,6 +30,11 @@ MainWindow::MainWindow(QWidget *parent)
     // 界面上没填地址时给个默认值，方便本机测试
     if (ui->serverEdit->text().trimmed().isEmpty())
         ui->serverEdit->setText(QString("127.0.0.1:%1").arg(kDefaultPort));
+
+    // 右键在线用户 -> 发私聊消息
+    ui->listWidget->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->listWidget, &QListWidget::customContextMenuRequested,
+            this, &MainWindow::onUserListContextMenu);
 
     ui->stackedWidget->setCurrentWidget(ui->loginpage);
     ui->listWidget->clear();
@@ -82,7 +92,7 @@ void MainWindow::onClientConnected()
     m_client->sendJson(login);
 
     setLoginState(true);
-    appendMessage(QString("已连接到服务器，当前昵称：%1").arg(m_userName));
+    appendMessage(QString("已连接到服务器，当前昵称：%1（右键右侧在线用户可发私聊）").arg(m_userName));
 }
 
 void MainWindow::onClientDisconnected()
@@ -182,12 +192,62 @@ void MainWindow::onJsonReceived(const QJsonObject &json)
         appendMessage(QString("· %1 离开了聊天室").arg(user));
     } else if (type == "system") {
         appendMessage(QString("· %1").arg(json.value("text").toString()));
+    } else if (type.compare("private", Qt::CaseInsensitive) == 0) {
+        // 私聊：服务器只发给收信人和发送者各一份
+        const QString sender = json.value("sender").toString();
+        const QString to = json.value("to").toString();
+        const QString text = json.value("text").toString().trimmed();
+        if (text.isEmpty())
+            return;
+
+        const QString time = json.value("time").toString();
+        const QString stamp = time.isEmpty() ? QString() : QString("[%1] ").arg(time);
+        if (sender == m_userName)
+            appendMessage(QString("%1我 → %2（私聊）：%3").arg(stamp, to, text));
+        else
+            appendMessage(QString("%1%2 → 我（私聊）：%3").arg(stamp, sender, text));
     } else if (type == "userList") {
         ui->listWidget->clear();
         const QJsonArray users = json.value("users").toArray();
         for (const QJsonValue &value : users)
             ui->listWidget->addItem(value.toString());
     }
+}
+
+void MainWindow::onUserListContextMenu(const QPoint &pos)
+{
+    QListWidgetItem *item = ui->listWidget->itemAt(pos);
+    if (!item)
+        return;
+
+    const QString user = item->text();
+    if (user == m_userName)
+        return;
+
+    QMenu menu(this);
+    QAction *action = menu.addAction(QString("给 %1 发私聊消息…").arg(user));
+    if (menu.exec(ui->listWidget->viewport()->mapToGlobal(pos)) != action)
+        return;
+
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, "私聊",
+                                               QString("发给 %1：").arg(user),
+                                               QLineEdit::Normal, QString(), &ok).trimmed();
+    if (!ok || text.isEmpty())
+        return;
+
+    if (!m_client->isConnected()) {
+        QMessageBox::warning(this, "提示", "连接已断开，发送失败。");
+        return;
+    }
+
+    QJsonObject message;
+    message.insert("type", "private");
+    message.insert("to", user);
+    message.insert("text", text);
+    m_client->sendJson(message);
+    ui->lineEdit->clear();
+    ui->lineEdit->setFocus();
 }
 
 void MainWindow::appendMessage(const QString &text)

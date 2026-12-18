@@ -36,6 +36,7 @@ private:
     void broadcastUserList();
     void handleLogin(ServerWorker *sender, const QJsonObject &json);
     void handleMessage(ServerWorker *sender, const QJsonObject &json);
+    void handlePrivate(ServerWorker *sender, const QJsonObject &json);
     void handleLogout(ServerWorker *sender);
 
     QThreadPool m_pool;                 // 每个客户端占一个池线程
