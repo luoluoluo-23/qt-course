@@ -121,15 +121,27 @@ void ServerWorker::run()
 
         buffer.append(socket.readAll());
 
-        // 3) 按 QDataStream 事务拆包，一条一条交给服务器
-        QDataStream stream(&buffer, QIODevice::ReadOnly);
-        stream.setVersion(QDataStream::Qt_5_12);
-        for (;;) {
-            stream.startTransaction();
-            QByteArray data;
-            stream >> data;
-            if (!stream.commitTransaction())
+        // 3) 拆包：QDataStream 写 QByteArray 的格式是 4 字节长度 + 数据，
+        //    收全一条就从 buffer 里删掉，避免重复解析旧数据
+        while (buffer.size() >= 4) {
+            quint32 length = 0;
+            {
+                QDataStream header(buffer.left(4));
+                header.setVersion(QDataStream::Qt_5_12);
+                header >> length;
+            }
+            if (length == 0xffffffffu)
+                length = 0;
+            if (length > 16u * 1024u * 1024u) {
+                emit logMessage("收到异常长度的数据，连接断开");
+                connected = false;
+                break;
+            }
+            if (static_cast<quint32>(buffer.size()) < 4u + length)
                 break;  // 还没收全，等下一次读
+
+            const QByteArray data = buffer.mid(4, static_cast<int>(length));
+            buffer.remove(0, 4 + static_cast<int>(length));
 
             QString name = userName();
             emit logMessage(QString("Received from %1: %2")

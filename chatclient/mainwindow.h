@@ -29,6 +29,7 @@ private slots:
     void onClientError(const QString &text);
     void onJsonReceived(const QJsonObject &json);
     void onUserListContextMenu(const QPoint &pos);
+    void sendPrivateMessage(const QString &to, const QString &text);
 
 private:
     void appendMessage(const QString &text);

@@ -179,7 +179,8 @@ void MainWindow::onJsonReceived(const QJsonObject &json)
 
         if (ui->listWidget->findItems(user, Qt::MatchExactly).isEmpty())
             ui->listWidget->addItem(user);
-        appendMessage(QString("· %1 加入了聊天室").arg(user));
+        if (user != m_userName)
+            appendMessage(QString("· %1 加入了聊天室").arg(user));
     } else if (type.compare("userleft", Qt::CaseInsensitive) == 0
                || type.compare("userdisconnected", Qt::CaseInsensitive) == 0) {
         const QString user = json.value("username").toString();
@@ -236,6 +237,11 @@ void MainWindow::onUserListContextMenu(const QPoint &pos)
     if (!ok || text.isEmpty())
         return;
 
+    sendPrivateMessage(user, text);
+}
+
+void MainWindow::sendPrivateMessage(const QString &to, const QString &text)
+{
     if (!m_client->isConnected()) {
         QMessageBox::warning(this, "提示", "连接已断开，发送失败。");
         return;
@@ -243,9 +249,10 @@ void MainWindow::onUserListContextMenu(const QPoint &pos)
 
     QJsonObject message;
     message.insert("type", "private");
-    message.insert("to", user);
+    message.insert("to", to);
     message.insert("text", text);
     m_client->sendJson(message);
+
     ui->lineEdit->clear();
     ui->lineEdit->setFocus();
 }

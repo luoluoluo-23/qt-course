@@ -1,3 +1,8 @@
 build/
 *.user
 *.autosave
+_shots/
+_doc4_dump.txt
+_doc4.txt
+_ui_preview/
+_prev/
