@@ -6,21 +6,22 @@
 #include <QStringList>
 
 class Store {
-public:
+  public:
     Store();
     ~Store();
     bool open(QString path);
-    QSqlQuery query(QString sql,QVariantList args={});
-    QVariant one(QString sql,QVariantList args={});
+    QSqlQuery query(QString sql, QVariantList args = {});
+    QVariant one(QString sql, QVariantList args = {});
     QString code();
-    void audit(int i,int k,QString who,QString action,QString detail={});
-    void alarm(int i,int k,QString kind,bool active);
+    void audit(int i, int k, QString who, QString action, QString detail = {});
+    void alarm(int i, int k, QString kind, bool active);
     void overdue();
     bool begin();
     bool finish();
     QString error;
-private:
+
+  private:
     QSqlDatabase db;
-    bool failed=false;
+    bool failed = false;
 };
 QString nowText();
