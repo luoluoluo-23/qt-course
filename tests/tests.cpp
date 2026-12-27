@@ -43,9 +43,44 @@ private slots:
         Controller restarted;QVERIFY(restarted.start(db));Cabinet a(0,tmp.path());QTRY_VERIFY(a.ready);
         QCOMPARE(restarted.sites[0].tracking[20],QString("TEST-901"));QVERIFY(restarted.sites[0].tracking[2].isEmpty());
     }
+    void capacityAndReplay(){
+        QTemporaryDir tmp;Controller c;QVERIFY(c.start(tmp.filePath("capacity.db")));Cabinet a(0,tmp.path());
+        QTRY_VERIFY(a.ready);
+        for(int box:{20,22,23}){
+            QString tracking="FULL-"+QString::number(box);
+            a.submit("deposit",{{"tracking",tracking},{"size",2}});QTRY_COMPARE(c.sites[0].active,box);
+            a.moveItem();a.closeDoor();QTRY_COMPARE(c.sites[0].tracking[box],tracking);
+        }
+        a.submit("deposit",{{"tracking","FULL-24"},{"size",2}});QTRY_VERIFY(a.info.contains("空格"));
+        QString req=uid();Json data{{"size",1},{"tracking","BOX-001"}};
+        a.peer.send("deposit",data,req);QTRY_COMPARE(c.sites[0].active,12);
+        a.closeDoor();QTRY_COMPARE(c.sites[0].active,-1);a.peer.send("deposit",data,req);
+        QTRY_VERIFY(a.info.contains("重复"));QVERIFY(c.sites[0].tracking[12].isEmpty());
+    }
+    void realDeadline(){
+        QTemporaryDir tmp;Controller c;QVERIFY(c.start(tmp.filePath("timer.db")));Cabinet a(0,tmp.path());
+        QTRY_VERIFY(a.ready);a.submit("pickup",{{"code","582314"}});QTRY_COMPARE(c.sites[0].active,2);
+        QElapsedTimer elapsed;elapsed.start();QTRY_VERIFY_WITH_TIMEOUT(c.sites[0].active==-1,18000);
+        QVERIFY(elapsed.elapsed()>=14500);QVERIFY(!c.sites[0].tracking[2].isEmpty());QVERIFY(a.timed);
+    }
+    void heartbeatLoss(){
+        QTemporaryDir tmp;Controller c;QVERIFY(c.start(tmp.filePath("pulse.db")));Cabinet a(1,tmp.path());
+        QTRY_VERIFY(a.ready);a.peer.heartbeat=false;
+        QTRY_VERIFY_WITH_TIMEOUT(c.store.one("SELECT 1 FROM alarm WHERE site=1 AND kind='柜机离线'").isValid(),12000);
+        a.peer.heartbeat=true;QTRY_VERIFY(a.ready&&c.sites[1].ready);
+        QTRY_VERIFY(c.store.one("SELECT 1 FROM alarm WHERE site=1 AND kind='柜机离线' AND cleared IS NOT NULL").isValid());
+    }
     void guiWorkflow(){
         QTemporaryDir tmp;QVERIFY(tmp.isValid());qputenv("LOCKER_DATA_DIR",tmp.path().toUtf8());
         UiKit::theme(*qApp);Controller c;QVERIFY(c.start(tmp.filePath("sample.db")));
+        QString out=qEnvironmentVariable("LOCKER_SHOTS");QFile log(out+"/protocol.jsonl");
+        if(!out.isEmpty()){
+            QDir().mkpath(out);QVERIFY(log.open(QIODevice::WriteOnly|QIODevice::Truncate));
+            connect(&c.hub,&Hub::trace,&log,[&](int,QString dir,QString frame){
+                auto obj=QJsonDocument::fromJson(frame.toUtf8()).object();if(obj.isEmpty())return;
+                obj["direction"]=dir;log.write(QJsonDocument(obj).toJson(QJsonDocument::Compact)+"\n");
+            });
+        }
         Dashboard w(&c);Terminal sim;w.show();sim.show();
         auto tabs=w.findChild<QTabWidget*>();auto modes=sim.findChild<QTabWidget*>();
         QVERIFY(tabs&&modes);QTRY_VERIFY(c.sites[0].ready&&c.sites[1].ready&&c.sites[2].ready);
