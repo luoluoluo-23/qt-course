@@ -7,3 +7,5 @@ SOURCES += tests.cpp
 INCLUDEPATH += ../manager ../simulator
 HEADERS += ../manager/hub.h ../simulator/peer.h
 SOURCES += ../manager/hub.cpp ../simulator/peer.cpp
+HEADERS += ../manager/store.h
+SOURCES += ../manager/store.cpp

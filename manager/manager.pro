@@ -5,3 +5,5 @@ QT += sql
 SOURCES += main.cpp
 HEADERS += hub.h
 SOURCES += hub.cpp
+HEADERS += store.h
+SOURCES += store.cpp
