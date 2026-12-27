@@ -1,0 +1,17 @@
+/build*/
+/bin/
+*.pro.user*
+*.autosave
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.mpp
+*.mpt
+*.user
+*.o
+*.exe
+*.dll
+Makefile*
+.qmake.stash
+*_autosave*
