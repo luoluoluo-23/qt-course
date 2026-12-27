@@ -4,6 +4,7 @@ class Peer:public QObject {
     Q_OBJECT
 public:
     Peer(int device,QObject *parent);
+    ~Peer() override {socket.disconnect(this);socket.abort();}
     void enable(bool on);
     void send(QString type,Json body={},QString req={});
     int id;

@@ -7,6 +7,7 @@ class Hub : public QObject {
     Q_OBJECT
 public:
     explicit Hub(QObject *parent=nullptr);
+    ~Hub() override;
     bool start(){return server.listen(QHostAddress::LocalHost,serverPort());}
     bool online(int i) const {return clients[i]!=nullptr;}
     void send(int i,QString type,Json body={},QString req={});

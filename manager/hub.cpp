@@ -9,6 +9,10 @@ Hub::Hub(QObject *parent):QObject(parent){
     });
     timer->start(500);
 }
+Hub::~Hub(){
+    // Prevent disconnection callbacks into already destroyed controller state.
+    for(auto socket:server.findChildren<QTcpSocket *>()){socket->disconnect(this);socket->abort();}
+}
 void Hub::send(int i,QString type,Json body,QString req){
     if(online(i))clients[i]->send(type,body,req);
 }
