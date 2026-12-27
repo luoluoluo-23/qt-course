@@ -11,3 +11,5 @@ HEADERS += ../manager/store.h
 SOURCES += ../manager/store.cpp
 HEADERS += ../simulator/cabinet.h
 SOURCES += ../simulator/cabinet.cpp
+HEADERS += ../manager/controller.h
+SOURCES += ../manager/controller.cpp

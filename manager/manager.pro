@@ -7,3 +7,5 @@ HEADERS += hub.h
 SOURCES += hub.cpp
 HEADERS += store.h
 SOURCES += store.cpp
+HEADERS += controller.h
+SOURCES += controller.cpp
