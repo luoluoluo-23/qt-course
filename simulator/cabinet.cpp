@@ -1,3 +1,4 @@
+#include <QFile>
 #include "cabinet.h"
 #include <QSaveFile>
 #include <QJsonDocument>
