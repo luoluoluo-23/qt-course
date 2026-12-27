@@ -35,6 +35,7 @@ Records::Records(Controller *c,int type):control(c),kind(type){
             QString s=filter.index(index.row(),model.columnCount()-1).data().toString();auto doc=QJsonDocument::fromJson(s.toUtf8());
             detail->setPlainText(doc.isNull()?s:QString::fromUtf8(doc.toJson()));});
     }
+    if(kind==0)col->addWidget(label("DEMO- 开头为初始化演示数据。DEMO-H 表示前六天的已取历史，其他记录来自实际模拟操作。","hint"));
     if(kind==1)col->addWidget(label("确认表示已读。设备恢复或包裹被取走后，相关告警才会解除。","hint"));
     if(kind==3)col->addWidget(label("保留最近 500 条脱敏报文，勾选后显示新收到的心跳。双向通信均按管理端视角记录。","hint"));
 }

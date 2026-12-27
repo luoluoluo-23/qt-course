@@ -36,6 +36,17 @@ bool Store::open(QString path){
     if(!one("SELECT value FROM meta WHERE key='instance'").isValid()){
         query("INSERT INTO meta VALUES('instance',?)",{uid()});
         // Reproducible fictional parcels, including a 26-hour overdue case.
+        // Completed, explicitly tagged demo history for the previous six days.
+        // Each parcel uses a distinct time slot and is closed before the initial stock.
+        for(int day=6;day>=1;--day){
+            const int total=10+(day*7)%13;
+            for(int j=0;j<total;++j){
+                auto start=QDateTime(QDate::currentDate().addDays(-day),QTime(7,0)).addSecs(1200*j);
+                auto end=start.addSecs(1200+(j%4)*600);
+                auto name=QString("DEMO-H%1-%2").arg(day).arg(j+1);
+                query("INSERT INTO parcel VALUES(?,?,?,NULL,?,?)",{name,j%3,QList<int>{1,3,4,5,6,8,9,11}.at(j/3),start.toString("yyyy-MM-dd HH:mm:ss"),end.toString("yyyy-MM-dd HH:mm:ss")});
+            }
+        }
         for(int i=0;i<3;i++)for(int k:{0,2,7,10,13,16,21}){
             QString tracking="DEMO-"+boxId(i,k);
             QString pin=QString::number(582312+i*100+k);

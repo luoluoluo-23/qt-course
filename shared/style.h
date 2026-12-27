@@ -29,7 +29,7 @@ inline void theme(QApplication &app){
     QLabel#number{color:#105e5d;font-weight:bold;font-size:25px;} QLabel#hint{color:#627b88;font-size:13px;}
     QLabel#notice{background:#e1efef;color:#135c5b;border-radius:7px;padding:10px;}
     QPushButton,QComboBox,QLineEdit,QSpinBox{background:#fff;border:1px solid #ccdbe0;border-radius:7px;padding:8px 13px;min-height:20px;}
-    QComboBox{padding-right:22px;} QComboBox QAbstractItemView{background:white;selection-background-color:#116966;}
+    QComboBox{padding-right:24px;} QComboBox::drop-down{border:none;width:22px;} QComboBox QAbstractItemView{background:white;selection-background-color:#116966;}
     QPushButton:hover{border-color:#18837e;background:#eef8f7;} QPushButton:pressed{background:#d5e9e9;}
     QPushButton#primary,QPushButton:checked{background:#116966;color:white;border-color:#116966;font-weight:bold;}
     QPushButton#primary:hover{background:#0e5754;} QPushButton:disabled,QPushButton#primary:disabled{background:#edf1f3;border-color:#e3e9ec;color:#91a2a9;}
