@@ -9,3 +9,5 @@ HEADERS += ../manager/hub.h ../simulator/peer.h
 SOURCES += ../manager/hub.cpp ../simulator/peer.cpp
 HEADERS += ../manager/store.h
 SOURCES += ../manager/store.cpp
+HEADERS += ../simulator/cabinet.h
+SOURCES += ../simulator/cabinet.cpp
