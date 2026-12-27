@@ -14,3 +14,4 @@ HEADERS += records.h
 SOURCES += records.cpp
 HEADERS += stats.h
 SOURCES += stats.cpp
+HEADERS += dashboard.h

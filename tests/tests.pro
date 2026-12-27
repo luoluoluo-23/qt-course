@@ -14,3 +14,5 @@ SOURCES += ../simulator/cabinet.cpp
 HEADERS += ../manager/controller.h
 SOURCES += ../manager/controller.cpp
 SOURCES += ../manager/reconcile.cpp
+HEADERS += ../manager/records.h ../manager/stats.h ../manager/dashboard.h ../simulator/terminal.h
+SOURCES += ../manager/records.cpp ../manager/stats.cpp

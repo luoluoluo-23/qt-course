@@ -7,3 +7,4 @@ HEADERS += peer.h
 SOURCES += peer.cpp
 HEADERS += cabinet.h
 SOURCES += cabinet.cpp
+HEADERS += terminal.h

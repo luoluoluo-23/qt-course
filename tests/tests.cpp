@@ -1,3 +1,5 @@
+#include "dashboard.h"
+#include "terminal.h"
 #include "controller.h"
 #include "cabinet.h"
 #include <QtTest>
@@ -41,6 +43,36 @@ private slots:
         Controller restarted;QVERIFY(restarted.start(db));Cabinet a(0,tmp.path());QTRY_VERIFY(a.ready);
         QCOMPARE(restarted.sites[0].tracking[20],QString("TEST-901"));QVERIFY(restarted.sites[0].tracking[2].isEmpty());
     }
+    void guiWorkflow(){
+        QTemporaryDir tmp;QVERIFY(tmp.isValid());qputenv("LOCKER_DATA_DIR",tmp.path().toUtf8());
+        UiKit::theme(*qApp);Controller c;QVERIFY(c.start(tmp.filePath("sample.db")));
+        Dashboard w(&c);Terminal sim;w.show();sim.show();
+        auto tabs=w.findChild<QTabWidget*>();auto modes=sim.findChild<QTabWidget*>();
+        QVERIFY(tabs&&modes);QTRY_VERIFY(c.sites[0].ready&&c.sites[1].ready&&c.sites[2].ready);
+        auto shot=[](QWidget &win,QString name){
+            QTest::qWait(180);QString dir=qEnvironmentVariable("LOCKER_SHOTS");
+            if(!dir.isEmpty()){QDir().mkpath(dir);QVERIFY(win.grab().save(dir+"/"+name+".png"));}
+        };
+        auto click=[&](QString text){for(auto b:sim.findChildren<QPushButton*>())if(b->text()==text&&b->isEnabled()){b->click();return true;}return false;};
+        shot(w,"01-overview");shot(sim,"02-terminal");
+        auto pin=sim.findChild<QLineEdit*>("pin");QVERIFY(pin);pin->setText("582314");QVERIFY(click("验证并开门"));
+        QTRY_COMPARE(c.sites[0].active,2);shot(sim,"03-unlocked");QVERIFY(click("取出包裹"));QVERIFY(click("关闭柜门"));
+        QTRY_VERIFY(c.sites[0].tracking[2].isEmpty());
+        modes->setCurrentIndex(1);shot(sim,"04-courier");
+        for(auto e:sim.findChildren<QLineEdit*>())if(e->placeholderText().contains("运单号"))e->setText("QT-20261227");
+        QTimer::singleShot(100,[]{
+            auto d=qobject_cast<QDialog*>(QApplication::activeModalWidget());if(!d)return;
+            for(auto edit:d->findChildren<QLineEdit*>())if(edit->echoMode()==QLineEdit::Password)edit->setText("courier123");
+            d->findChild<QPushButton*>()->click();
+        });
+        QVERIFY(click("快递员登录并投件"));QTRY_COMPARE(c.sites[0].active,1);QVERIFY(click("放入包裹"));QVERIFY(click("关闭柜门"));
+        QTRY_COMPARE(c.sites[0].tracking[1],QString("QT-20261227"));shot(sim,"05-deposit");
+        modes->setCurrentIndex(2);QVERIFY(click("发送非法报文"));QVERIFY(click("模拟掉线"));QTRY_VERIFY(!c.sites[0].ready);
+        shot(sim,"06-fault");tabs->setCurrentIndex(2);shot(w,"07-alert");
+        QVERIFY(click("恢复连接"));QTRY_VERIFY(c.sites[0].ready);
+        for(int n:{1,3,4,5}){tabs->setCurrentIndex(n);shot(w,QString("08-tab%1").arg(n));}
+        QVERIFY(c.store.error.isEmpty());
+    }
     void network(){
         Hub hub;QVERIFY(hub.start());int pulses=0;QString log;
         connect(&hub,&Hub::trace,this,[&](int,QString,QString msg){if(msg.contains("heartbeat"))++pulses;log+=msg;});
@@ -51,5 +83,5 @@ private slots:
         b.enable(true);QTRY_VERIFY(b.online);QVERIFY(hub.online(1));
     }
 };
-QTEST_GUILESS_MAIN(Tests)
+QTEST_MAIN(Tests)
 #include "tests.moc"
