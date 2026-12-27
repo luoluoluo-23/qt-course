@@ -13,3 +13,4 @@ HEADERS += ../simulator/cabinet.h
 SOURCES += ../simulator/cabinet.cpp
 HEADERS += ../manager/controller.h
 SOURCES += ../manager/controller.cpp
+SOURCES += ../manager/reconcile.cpp

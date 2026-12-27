@@ -9,3 +9,4 @@ HEADERS += store.h
 SOURCES += store.cpp
 HEADERS += controller.h
 SOURCES += controller.cpp
+SOURCES += reconcile.cpp
