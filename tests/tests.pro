@@ -4,3 +4,6 @@ include(../shared/common.pri)
 QT += testlib sql
 CONFIG += console
 SOURCES += tests.cpp
+INCLUDEPATH += ../manager ../simulator
+HEADERS += ../manager/hub.h ../simulator/peer.h
+SOURCES += ../manager/hub.cpp ../simulator/peer.cpp
